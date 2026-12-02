@@ -173,6 +173,11 @@ h2.sec{font-size:16px;font-weight:800;margin:24px 0 10px}
 .search{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card);font-size:16px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .chip{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-weight:700;font-size:12px}
+.tlock{font-style:normal;font-size:10px;position:absolute;margin:-4px 0 0 -6px}
+.tabs .ic{position:relative}
+.lockcard{text-align:center;padding:26px 18px}
+.lockcard>b{display:block;font-size:17px;margin:6px 0 4px}
+.lockcard p{font-size:13.5px;line-height:1.6;margin:0 0 16px}
 .postit{position:relative;background:#fff59d;color:#4a3b00;padding:18px 16px 14px;margin:10px 4px 18px;border-radius:2px 2px 16px 2px;box-shadow:0 8px 16px -6px rgba(0,0,0,.25);transform:rotate(-1.2deg);font-size:13.5px;line-height:1.65;font-weight:600}
 .postit::before{content:"";position:absolute;top:-10px;left:50%;width:76px;height:20px;margin-left:-38px;background:rgba(255,255,255,.6);border:1px solid rgba(0,0,0,.07);transform:rotate(2deg)}
 .postit b{display:block;font-size:15px;margin-bottom:4px;color:#3a2e00}
@@ -236,7 +241,8 @@ h2.sec{font-size:16px;font-weight:800;margin:24px 0 10px}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .f input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;min-height:50px;text-align:left;display:block}
 .f input[type=date]::-webkit-date-and-time-value{text-align:left}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.g2>*{min-width:0}
 .g3{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 10px;align-items:center}
 .g3>div{display:contents}
 .g3 small{font-size:13px;font-weight:700;white-space:nowrap}
@@ -373,6 +379,8 @@ const TABS=[
   {id:"people",ic:"👥",t:"인원"}
 ];
 const ROUTES=TABS.map(t=>t.id).concat(["manage"]);
+/* 관리자 비밀번호를 넣었을 때만 보이는 탭 */
+const PRIVATE_VIEWS=["pcs","seats","projects","people"];
 const PC_ST={
   "사용중":{c:"b-blue",d:"누군가 쓰고 있어요"},
   "대기":{c:"b-green",d:"남는 PC (바로 쓸 수 있어요)"},
@@ -386,7 +394,7 @@ const P_ST={
 };
 /* 구글 시트 서버 주소 (Apps Script 웹 앱 URL) */
 const SEAT_MAX=20;
-const APP_VER="2026.11.26-1";
+const APP_VER="2026.12.02-1";
 const API_URL="https://script.google.com/macros/s/AKfycbxokzOXuXIKK8JgQ-DIxe3tTZ_B5UC8_ba744RRRR54Sl6YNhk2eaxZl8J_byK4wQZ3wA/exec";
 const S={
   view:"home", api:"", pw:"", adminPw:"", adminOk:false, busy:false,
@@ -476,7 +484,7 @@ async function api(body){
 }
 function applyData(d,admin){
   const arr=o=>Object.keys(o||{}).map(id=>Object.assign({},o[id],{id}));
-  S.pcs=arr(d.pcs); S.people=arr(d.people); S.seats=arr(d.seats); S.projects=arr(d.projects);
+  S.pcs=arr(d.pcs); S.people=arr(d.people); S.seats=arr(d.seats); S.projects=arr(d.projects); S.subs=arr(d.submissions).sort((a,b)=>String(b.created||"").localeCompare(String(a.created||"")));
   const keepMine=S.progDirty&&S.myPid?S.progress[S.myPid]:null;
   S.progress={}; Object.keys(d.progress||{}).forEach(id=>S.progress[id]=(d.progress[id].done)||{});
   if(keepMine) S.progress[S.myPid]=keepMine;
@@ -575,7 +583,7 @@ function renderTop(){
   $("themeBox").innerHTML=`<label class="themebtn" title="Color theme"><span aria-hidden="true">🎨</span><select class="themesel" aria-label="Color theme" onchange="App.setTheme(this.value)">${THEMES.map(([v,l])=>`<option value="${v}" ${th===v?"selected":""}>${l}</option>`).join("")}</select></label>`;
   $("who").innerHTML=`<span class="whoname">${me?`<b>${h(me.name)}</b>님`:""}${isAdmin()?'<span class="tag-admin">관리자</span>':""}</span><a href="#manage" class="gear ${S.view==="manage"?"on":""}" aria-label="관리">⚙️</a>`;
   $("robar").innerHTML="";
-  $("tabs").innerHTML=TABS.map(t=>`<a href="#${t.id}" class="${S.view===t.id?"on":""}"><span class="ic">${t.ic}</span><span class="t">${t.t}</span></a>`).join("");
+  $("tabs").innerHTML=TABS.map(t=>`<a href="#${t.id}" class="${S.view===t.id?"on":""}"><span class="ic">${t.ic}${PRIVATE_VIEWS.includes(t.id)&&!isAdmin()?'<i class="tlock">🔒</i>':""}</span><span class="t">${t.t}</span></a>`).join("");
 }
 function render(){
   renderTop();
@@ -589,7 +597,8 @@ function render(){
                :`<div class="alert info" style="margin-top:16px"><span class="ic">⏳</span><div><b>불러오는 중이에요…</b></div></div>`;
   }
   if(S.err==="sub") html+=`<div class="alert err" style="margin-top:12px"><span class="ic">⚠️</span><div><b>데이터를 불러오지 못했어요.</b>인터넷 연결을 확인하고 새로고침해 주세요.</div></div>`;
-  const fn={home:vHome,guide:vGuide,pcs:vPcs,seats:vSeats,projects:vProjects,people:vPeople,manage:vManage}[S.view]||vHome;
+  let fn={home:vHome,guide:vGuide,pcs:vPcs,seats:vSeats,projects:vProjects,people:vPeople,manage:vManage}[S.view]||vHome;
+  if(PRIVATE_VIEWS.includes(S.view)&&!isAdmin()) fn=vLocked;
   const y=window.scrollY;
   v.innerHTML=html+(S.view!=="manage"&&!S.err?gsearchBox():"")+fn();
   if(y) window.scrollTo(0,y);
@@ -624,6 +633,7 @@ window.addEventListener("hashchange",route);
 
 /* ---------- 홈 ---------- */
 function vHome(){
+  if(!isAdmin()) return vHomeMember();
   const atTT=S.people.filter(p=>p.status==="테라타워 근무");
   const pcUse=S.pcs.filter(p=>p.status==="사용중").length;
   const pcFree=S.pcs.filter(p=>p.status==="대기").length;
@@ -645,6 +655,7 @@ function vHome(){
   </div>`;
   o+=`<h2 class="sec">🔔 확인이 필요해요</h2>`;
   const al=[];
+  (S.subs||[]).forEach(x=>{ const ex=S.people.find(p=>(p.name||"").trim()===x.name); al.push(`<button class="item" onclick="App.subView('${h(x.id)}')"><span style="font-size:22px">📥</span><div class="main"><div class="nm">${h(x.name)} <span class="badge b-blue">받은 정보</span>${ex?"":' <span class="badge b-orange">새 인원</span>'}</div><div class="meta">${h(x.created||"")} · 눌러서 확인하고 반영해 주세요</div></div><span class="arrow">›</span></button>`); });
   ending.forEach(p=>{ const n=dday(cEnd(p)); al.push(`<button class="item" data-lp="person:${h(p.id)}" onclick="App.personDetail('${h(p.id)}')"><span style="font-size:22px">⏰</span><div class="main"><div class="nm">${h(p.name)} <span class="badge ${n<0?"b-red":"b-orange"}">${ddayText(n)}</span></div><div class="meta">${fmtDate(cEnd(p))}에 계약이 ${dday(cEnd(p))<0?"끝났어요":"끝나요"}</div></div><span class="arrow">›</span></button>`); });
   const minN=p=>Math.min(...pExpWarn(p).map(x=>x.n));
   S.people.filter(p=>pExpWarn(p).length).sort((a,b)=>minN(a)-minN(b)).forEach(p=>{ const mine=S.myPid&&p.id===S.myPid; al.push(`<button class="item" data-lp="person:${h(p.id)}" onclick="App.personDetail('${h(p.id)}')"><span style="font-size:22px">🔑</span><div class="main"><div class="nm">${mine?"⭐ ":""}${h(p.name)} ${expBadges(p)}</div><div class="meta">계정 만료 전에 연장해 주세요</div></div><span class="arrow">›</span></button>`); });
@@ -661,6 +672,31 @@ function vHome(){
   o+=`<p class="muted" style="text-align:center;font-size:12px;margin:12px 0 0">앱 버전 ${APP_VER}</p>`;
   return o;
 }
+
+/* ---------- 관리자 전용 잠금 ---------- */
+const ASK_ADMIN="정보가 궁금한 분은 관리자에게 문의해 주세요.";
+function vLocked(){
+  const t=(TABS.find(x=>x.id===S.view)||{});
+  return `<h1 class="page">${t.ic||""} ${h(t.t||"")}</h1>
+  <div class="card lockcard"><div style="font-size:40px">🔒</div><b>관리자만 볼 수 있어요</b>
+  <p class="muted">PC · 좌석 · 과제 · 인원 정보는 개인정보와 과제 정보가 있어서 관리자 비밀번호를 넣어야 보여요.<br><b>${ASK_ADMIN}</b></p>
+  <div class="row" style="max-width:340px;margin:0 auto"><input id="lkPw" type="password" class="search" style="flex:1;min-width:150px" placeholder="관리자 비밀번호" onkeydown="if(event.key==='Enter')App.unlock()"><button class="btn" onclick="App.unlock()">열기</button></div>
+  <button class="btn soft" style="margin-top:16px" onclick="App.submitInfo()">✏️ 내 정보 보내기</button></div>`;
+}
+function vHomeMember(){
+  let o=`<h1 class="page">안녕하세요 👋</h1><p class="lead">테라타워 입주가이드를 볼 수 있어요.</p>`;
+  o+=`<div class="alert info" style="margin-bottom:14px"><span class="ic">🙋</span><div style="flex:1"><b>내 정보를 보내 주세요</b>PC 정보, 좌석, 계정 만료일 등을 적어서 보내면 관리자가 확인해서 반영해요. 다른 사람 정보는 보이지 않아요.<div style="margin-top:10px"><button class="btn sm" onclick="App.submitInfo()">✏️ 내 정보 보내기</button></div></div></div>`;
+  o+=`<div class="alert"><span class="ic">🔒</span><div><b>PC · 좌석 · 과제 · 인원은 관리자만 볼 수 있어요</b>${ASK_ADMIN}</div></div>`;
+  o+=`<h2 class="sec">⚡ 바로 가기</h2><div class="grid g2">
+    <button class="btn soft big" onclick="location.hash='#guide'">📋 입주가이드</button>
+    <button class="btn soft big" onclick="needAdmin(null,'PC·좌석·과제·인원 보기')">🔒 관리자 로그인</button></div>`;
+  o+=`<a class="homehelp" href="#manage" onclick="setTimeout(()=>{const e=document.getElementById('help');if(e)e.scrollIntoView({block:'start'});},200)">❓ 도움말 · 앱 사용 방법 · 문의</a>`;
+  o+=`<p class="muted" style="text-align:center;font-size:12px;margin:12px 0 0">앱 버전 ${APP_VER}</p>`;
+  return o;
+}
+/* 받은 정보 (관리자) */
+const SUB_F=[["contact","핸드폰"],["project","과제"],["model","모델명"],["mfgNo","제조번호"],["serial","시리얼넘버"],["mac","MAC 주소"],["ip","IP 주소"],["ssoExp","SSO 만료"],["vwpExp","VWP(O/C) 만료"],["edmExp","EDM 만료"],["note","메모"]];
+function subSeat(x){ return x.floor&&x.zone&&x.row&&x.num?`${x.floor}층 ${x.zone}존 ${x.row}${String(x.num).padStart(2,"0")}`:""; }
 
 /* ---------- 입주가이드 ---------- */
 /* ---------- 도움말 ---------- */
@@ -680,12 +716,12 @@ function helpHtml(){
     </ul></div>
     <div class="hblk"><h4>🙋 처음 시작하기</h4><ol>
       ${li("팀 비밀번호 입력","처음 한 번만 넣으면 그 휴대폰에서는 다시 묻지 않아요.")}
-      ${li("내 정보 입력하기","홈 화면의 <b>🙋 내 정보 입력하기</b>에서 이름 → 근무 위치 → 과제 → 자리(층·존·열·번호) → PC를 한 번에 넣어요.")}
-      ${li("입주가이드 따라 하기","테라타워에 처음 왔다면 ‘입주가이드’를 위에서부터 하고, 끝낸 일은 네모를 눌러 ✔ 표시해요.")}
+      ${li("내 정보 보내기","홈 화면의 <b>✏️ 내 정보 보내기</b>에서 이름·핸드폰·자리·PC 정보·계정 만료일을 적어 보내요. 관리자가 확인해서 반영해요.")}
+      ${li("입주가이드 따라 하기","테라타워에 처음 왔다면 ‘입주가이드’를 ①②③ 번호 순서대로 따라 해요.")}
     </ol></div>
     <div class="hblk"><h4>🧭 화면별 사용법</h4><ul>
-      ${li("🏠 홈","맨 위 <b>🔍 검색</b>으로 사람·PC·IP·과제·가이드 문구를 한 번에 찾아요. <b>📤 구글 시트로 보내기</b>로 시트를 바로 정리해요.")}
-      ${li("📋 입주가이드","🔗 링크를 누르면 사이트가 열리고, 📞 번호를 누르면 바로 전화돼요 (내선 번호도 자동). <b>사내망 전용</b> 주소는 회사 PC에서만 열리니 ‘복사’해서 쓰세요.")}
+      ${li("🔍 검색","모든 화면 맨 위 검색창에서 찾아요. 초성(ㄱㅂㄹ)만 넣어도 돼요.")}
+      ${li("📋 입주가이드","🔗 링크를 누르면 사이트가 열리고, 📞 번호를 누르면 바로 전화돼요 (내선은 통화 중에 직접 눌러요). <b>사내망 전용</b> 주소는 회사 PC에서만 열리니 ‘복사’해서 쓰세요.")}
       ${li("💻 PC","PC를 누르면 <b>사용자 바꾸기</b>, 바뀐 기록, <b>📷 사진 추가</b>를 할 수 있어요. 사용자 이름을 누르면 그 사람의 과제·좌석이 보여요.")}
       ${li("🪑 좌석","<b>배치도</b>에서 층·존을 골라 자리를 누르면 앉을 사람을 정해요. 자리가 없으면 <b>＋ 좌석 입력</b>(층·존·열·번호, 예: 4층 D존 I01).")}
       ${li("📁 과제","과제명을 누르면 멤버가 펼쳐지고, ✏️로 과제 정보(공정·고객사(부서)·기간·멤버)를 고쳐요. 막대 그래프는 <b>초록 = 진행된 기간</b>이에요.")}
@@ -693,8 +729,8 @@ function helpHtml(){
       ${li("🎨 화면 색","왼쪽 위 🎨 버튼에서 Light / Gray / Dark / Pink / Green 중에 골라요.")}
     </ul></div>
     <div class="hblk"><h4>🔐 권한과 보안</h4><ul>
-      ${li("팀 비밀번호","누구나 사람·과제·PC·좌석 정보를 넣고 고칠 수 있어요.")}
-      ${li("관리자 모드","삭제와 입주가이드 고치기만 관리자 비밀번호가 필요해요 (⚙️ 관리 → 관리자 모드).")}
+      ${li("팀 비밀번호","입주가이드를 보고, 내 정보를 관리자에게 보낼 수 있어요.")}
+      ${li("관리자 모드","💻 PC · 🪑 좌석 · 📁 과제 · 👥 인원 화면과 고치기·삭제는 관리자 비밀번호가 있어야 해요. "+ASK_ADMIN)}
       ${li("넣지 말 것","비밀번호, 보안프로그램 설정, 사내 문서 내용은 적지 마세요.")}
     </ul></div>
   </div>
@@ -735,7 +771,7 @@ function snippet(text,q){
 }
 /* 모든 탭 맨 위 검색창 (홈과 같은 검색). 지금 보고 있는 탭 결과가 먼저 나와요 */
 const TAB_G={pcs:"💻 PC",people:"👤 사람",projects:"📁 과제",seats:"🪑 좌석",guide:"📋 입주가이드"};
-function gsearchBox(){ return `<div class="gsearch"><span aria-hidden="true">🔍</span><input id="gq" type="search" placeholder="검색: 이름, PC, IP, 과제, 가이드 문구…" value="${h(S.gq||"")}" oninput="App.gSearch(this.value)" autocomplete="off" enterkeyhint="search"></div><div id="gres">${S.gq?searchHtml(S.gq):""}</div>`; }
+function gsearchBox(){ return `<div class="gsearch"><span aria-hidden="true">🔍</span><input id="gq" type="search" placeholder="${isAdmin()?"검색: 이름, PC, IP, 과제, 가이드 문구…":"검색: 입주가이드 내용…"}" value="${h(S.gq||"")}" oninput="App.gSearch(this.value)" autocomplete="off" enterkeyhint="search"></div><div id="gres">${S.gq?searchHtml(S.gq):""}</div>`; }
 function searchHtml(raw){
   const q=normQ(raw); if(q.length<1) return "";
   const qd=/^[\d\s\-.]+$/.test(q)?q.replace(/\D/g,""):"";
@@ -1241,10 +1277,84 @@ const App={
     S.adminPw=pw;
     try{ const j=await api({action:"ping"}); if(!j.admin){ S.adminPw=""; toast("관리자 비밀번호가 맞지 않아요"); return; } }
     catch(e){ S.adminPw=""; toast("연결하지 못했어요"); return; }
-    S.adminOk=true; ls.set(LS_ADMIN,pw); closeModal(); render(); toast("관리자 모드를 켰어요");
+    S.adminOk=true; ls.set(LS_ADMIN,pw); closeModal(); render(); toast("관리자 모드를 켰어요"); S.lastSig=""; await load(true);
     const f=App._afterAdmin; App._afterAdmin=null; if(f) setTimeout(f,150);
   },
 
+  async unlock(){
+    const pw=val("lkPw"); if(!pw){ toast("관리자 비밀번호를 넣어 주세요"); return; }
+    S.adminPw=pw;
+    try{ const j=await api({action:"ping"}); if(!j.admin){ S.adminPw=""; toast("관리자 비밀번호가 맞지 않아요"); return; } }
+    catch(e){ S.adminPw=""; toast("연결하지 못했어요"); return; }
+    S.adminOk=true; ls.set(LS_ADMIN,pw); toast("관리자 모드를 켰어요"); S.lastSig=""; await load(true); render();
+  },
+  /* 내 정보 보내기 (입력 전용) */
+  submitInfo(){
+    let m={}; try{ m=JSON.parse(ls.get("nd_mysub")||"{}"); }catch(e){}
+    const inp=(id,l,ph,extra)=>`<div class="f"><label>${l}</label><input id="sb_${id}" value="${h(m[id]||"")}" placeholder="${h(ph||"")}" ${extra||""}></div>`;
+    openModal(`<h3>✏️ 내 정보 보내기</h3><p class="hint">적은 내용은 관리자에게만 전달돼요. 관리자가 확인해서 PC·좌석·인원 정보에 반영해요. 아는 것만 적어도 돼요.</p>
+      ${inp("name","이름 *","홍길동")}
+      ${inp("contact","핸드폰","010-0000-0000",'inputmode="tel"')}
+      ${inp("project","과제명","예) 과제 이름")}
+      <div class="f"><label>내 자리 <em>(예: 4층 D존 I01)</em></label>
+        <div class="row"><input id="sb_floor" type="number" inputmode="numeric" style="flex:1;min-width:70px" placeholder="층" value="${h(m.floor||"")}">
+        <select id="sb_zone" style="flex:1;min-width:70px"><option value="">존</option>${ZONES.map(z=>`<option ${m.zone===z?"selected":""}>${z}</option>`).join("")}</select>
+        <select id="sb_row" style="flex:1;min-width:70px"><option value="">열</option>${rowOptions(m.row||"")}</select>
+        <select id="sb_num" style="flex:1;min-width:70px"><option value="">번호</option>${numOptions(m.num||"")}</select></div></div>
+      <div class="card" style="margin-bottom:14px;padding:12px"><b style="display:block;margin-bottom:8px">💻 내 PC</b>
+        <div class="g2">${["model:모델명","mfgNo:제조번호","serial:시리얼넘버","ip:IP 주소"].map(x=>{ const [k,l]=x.split(":"); return `<div class="f" style="margin-bottom:10px"><label>${l}</label><input id="sb_${k}" value="${h(m[k]||"")}"${k==="ip"?' inputmode="decimal"':""}></div>`; }).join("")}</div>
+        <div class="f" style="margin-bottom:0"><label>MAC 주소</label><input id="sb_mac" value="${h(m.mac||"")}" placeholder="00-00-00-00-00-00"></div></div>
+      <div class="f"><label>계정 만료일</label><div class="g3">${EXP_KEYS.map(([k,l])=>`<div><small class="muted">${l}</small><input type="date" id="sb_${k}" value="${h(m[k]||"")}"></div>`).join("")}</div></div>
+      ${inp("note","메모 <em>(선택)</em>","관리자에게 남길 말")}
+      <div class="actions"><button class="btn ghost" onclick="App.close()">취소</button><button class="btn" onclick="App._subSend()">보내기</button></div>`);
+  },
+  async _subSend(){
+    const keys=["name","contact","project","floor","zone","row","num","model","mfgNo","serial","mac","ip","ssoExp","vwpExp","edmExp","note"], d={};
+    keys.forEach(k=>d[k]=val("sb_"+k)||"");
+    if(!d.name){ toast("이름을 넣어 주세요"); return; }
+    const seatAny=d.floor||d.zone||d.row||d.num; if(seatAny&&!(d.floor&&d.zone&&d.row&&d.num)){ toast("자리는 층 · 존 · 열 · 번호를 모두 골라 주세요"); return; }
+    if(S.saving) return; S.saving=true; document.querySelectorAll("#modal button").forEach(b=>b.disabled=true);
+    try{ const j=await api({action:"submit",data:d}); if(!j.ok) throw j; ls.set("nd_mysub",JSON.stringify(d)); closeModal(); toast("보냈어요. 관리자가 확인해서 반영해요 🙂"); if(isAdmin()){ S.lastSig=""; load(true); } }
+    catch(e){ toast("보내지 못했어요. 잠시 후 다시 해 주세요."); document.querySelectorAll("#modal button").forEach(b=>b.disabled=false); }
+    finally{ S.saving=false; }
+  },
+  subView(id){
+    const x=(S.subs||[]).find(s=>s.id===id); if(!x) return;
+    const ex=S.people.find(p=>(p.name||"").trim()===x.name);
+    openModal(`<h3>📥 ${h(x.name)}님이 보낸 정보</h3><p class="hint">${h(x.created||"")} · ${ex?"이미 있는 인원이에요. 적힌 칸만 바뀌어요.":"<b>새 인원</b>으로 추가돼요."}</p>
+      <dl class="kv">${SUB_F.filter(([k])=>x[k]).map(([k,l])=>`<dt>${l}</dt><dd>${h(k.endsWith("Exp")?fmtDate(x[k]):x[k])}</dd>`).join("")}${subSeat(x)?`<dt>좌석</dt><dd>${h(subSeat(x))}</dd>`:""}</dl>
+      <div class="actions"><button class="btn ghost" onclick="App._subDel('${h(id)}')">🗑 삭제</button><button class="btn" onclick="App._subApply('${h(id)}')">✅ 반영하기</button></div>`);
+  },
+  async _subDel(id){ const ok=await write(async db=>{ await db.doc("submissions/"+id).delete(); }); if(ok){ closeModal(); render(); toast("삭제했어요"); } },
+  async _subApply(id){
+    const x=(S.subs||[]).find(s=>s.id===id); if(!x) return;
+    const old=S.people.find(p=>(p.name||"").trim()===x.name), pid=old?old.id:uidGen();
+    const pBody=Object.assign({status:"테라타워 근무"},old?stripId(old):{},{name:x.name,updated:today()});
+    if(x.contact) pBody.contact=x.contact;
+    if(x.project) pBody.project=x.project;
+    if(EXP_KEYS.some(([k])=>x[k])){ EXP_KEYS.forEach(([k])=>{ if(!pBody.expMoved) pBody[k]=expVal(old||{},k); if(x[k]) pBody[k]=x[k]; }); pBody.expMoved=true; }
+    const ok=await write(async db=>{
+      await db.doc("people/"+pid).set(pBody);
+      const seat=subSeat(x);
+      if(seat){
+        const num=parseInt(x.num,10);
+        const target=S.seats.find(s=>seatFloor(s)===String(x.floor)&&seatZone(s)===x.zone&&(s.row||"")===x.row&&String(s.num)===String(num));
+        if(target&&target.personId&&target.personId!==pid) throw {code:"seatTaken",who:pname(target.personId)};
+        for(const o of S.seats.filter(s=>s.personId===pid&&(!target||s.id!==target.id))) await db.doc("seats/"+o.id).set(Object.assign({},stripId(o),{personId:null}));
+        if(target) await db.doc("seats/"+target.id).set(Object.assign({},stripId(target),{personId:pid,updated:today()}));
+        else await db.doc("seats/"+uidGen()).set({floor:String(x.floor),zone:x.zone,row:x.row,num,personId:pid,note:"",updated:today()});
+      }
+      const pf={}; ["model","mfgNo","serial","mac","ip"].forEach(k=>{ if(x[k]) pf[k]=x[k]; });
+      if(Object.keys(pf).length){
+        const pc=S.pcs.find(c=>c.personId===pid)||S.pcs.find(c=>(pf.mac&&c.mac===pf.mac)||(pf.serial&&c.serial===pf.serial));
+        if(pc){ const hist=pc.personId===pid?(pc.history||[]):(pc.history||[]).concat([{date:today(),from:pname(pc.personId)||"",to:x.name,status:"사용중",memo:"받은 정보 반영"}]);
+          await db.doc("pcs/"+pc.id).set(Object.assign({},stripId(pc),pf,{personId:pid,status:"사용중",history:hist,updated:today()})); }
+        else await db.doc("pcs/"+uidGen()).set(Object.assign({name:x.name+" PC",status:"사용중",personId:pid,inDate:today(),note:"",history:[{date:today(),from:"",to:x.name,status:"사용중",memo:"받은 정보 반영"}],updated:today()},pf));
+      }
+      await db.doc("submissions/"+id).delete();
+    },null);
+    if(ok){ closeModal(); render(); toast(`${x.name}님 정보를 반영했어요`); }
+  },
   /* 검색 */
   gSearch(v){ S.gq=v; const b=$("gres"); if(b) b.innerHTML=v.trim()?searchHtml(v):""; },
   goProject(n){ S.openProj={}; S.openProj[n]=true; location.hash="#projects"; setTimeout(()=>{ const b=document.querySelector(`.pjt[data-key="${CSS.escape(n)}"]`); if(b){ b.scrollIntoView({block:"start"}); b.closest(".grp").classList.add("flash"); } },150); },
@@ -1518,11 +1628,11 @@ const App={
   async adminOn(){
     const pw=val("adPw"); if(!pw){ toast("관리자 비밀번호를 넣어 주세요"); return; }
     S.adminPw=pw;
-    try{ const j=await api({action:"ping"}); if(j.admin){ S.adminOk=true; ls.set(LS_ADMIN,pw); toast("관리자 모드를 켰어요"); } else { S.adminPw=""; toast("관리자 비밀번호가 맞지 않아요"); } }
+    try{ const j=await api({action:"ping"}); if(j.admin){ S.adminOk=true; ls.set(LS_ADMIN,pw); toast("관리자 모드를 켰어요"); S.lastSig=""; load(true); } else { S.adminPw=""; toast("관리자 비밀번호가 맞지 않아요"); } }
     catch(e){ S.adminPw=""; toast("연결하지 못했어요"); }
     render();
   },
-  adminOff(){ S.adminPw=""; S.adminOk=false; S.guideEdit=false; ls.set(LS_ADMIN,""); render(); toast("관리자 모드를 껐어요"); },
+  adminOff(){ S.adminPw=""; S.adminOk=false; S.guideEdit=false; ls.set(LS_ADMIN,""); S.pcs=[]; S.people=[]; S.seats=[]; S.projects=[]; S.subs=[]; S.gq=""; S.lastSig=""; render(); toast("관리자 모드를 껐어요"); },
 
   /* 백업 */
   async exportXlsx(){
