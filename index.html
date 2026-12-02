@@ -334,7 +334,13 @@ mark{background:#fde68a;color:#1b2333;border-radius:3px;padding:0 1px}
 .contact-card{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-top:12px}
 .ceo-link{position:relative;flex:none;display:block;border-radius:50%}
 .ceo-call{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;border-radius:50%;background:var(--green);display:grid;place-items:center;font-size:13px;border:2px solid var(--card)}
-.ceo{width:72px;height:72px;border-radius:50%;object-fit:cover;flex:none;display:block}
+.ceo{width:84px;height:84px;border-radius:50%;object-fit:cover;flex:none;display:block;filter:saturate(.85) contrast(1.05);box-shadow:0 0 0 3px var(--card),0 0 0 4px var(--line)}
+.ceo-card{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--ink);border-radius:14px;padding:16px 18px 18px;margin-top:16px}
+.ceo-k{font-size:11px;letter-spacing:.18em;font-weight:800;color:var(--sub);margin-bottom:12px}
+.ceo-row{display:flex;align-items:center;gap:16px}
+.ceo-nm{font-family:"Gowun Dodum",var(--font,inherit);font-size:22px;font-weight:700;letter-spacing:.08em;color:var(--ink)}
+.ceo-tt{font-size:12.5px;color:var(--sub);margin-top:4px;letter-spacing:.02em}
+.ceo-msg{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--sub);line-height:1.6}
 .cc-t{font-weight:800;font-size:14px}
 .cc-n{font-size:14px;margin-top:4px}
 .homehelp{display:block;text-align:center;font-size:13px;margin:10px 0 0;color:var(--pri);font-weight:700;text-decoration:none}
@@ -394,7 +400,7 @@ const P_ST={
 };
 /* 구글 시트 서버 주소 (Apps Script 웹 앱 URL) */
 const SEAT_MAX=20;
-const APP_VER="2026.12.02-1";
+const APP_VER="2026.12.02-2";
 const API_URL="https://script.google.com/macros/s/AKfycbxokzOXuXIKK8JgQ-DIxe3tTZ_B5UC8_ba744RRRR54Sl6YNhk2eaxZl8J_byK4wQZ3wA/exec";
 const S={
   view:"home", api:"", pw:"", adminPw:"", adminOk:false, busy:false,
@@ -734,9 +740,13 @@ function helpHtml(){
       ${li("넣지 말 것","비밀번호, 보안프로그램 설정, 사내 문서 내용은 적지 마세요.")}
     </ul></div>
   </div>
-  <div class="contact-card">
-    <a href="tel:${CEO_TEL}" class="ceo-link" aria-label="김춘호 대표님께 전화하기"><img src="ceo.png" alt="김춘호 대표님" class="ceo"></a>
-    <div><div class="cc-t">💬 건의사항 · 기타 문의</div><div class="cc-n"><b>김춘호 대표님</b>께 말씀해 주세요.</div><div class="muted" style="font-size:12px;margin-top:2px">앱에 바라는 점도 언제든 환영해요 😊</div></div>
+  <div class="ceo-card">
+    <div class="ceo-k">CONTACT</div>
+    <div class="ceo-row">
+      <a href="tel:${CEO_TEL}" class="ceo-link" aria-label="김춘호 대표이사에게 전화하기"><img src="ceo.png" alt="김춘호 대표이사" class="ceo"></a>
+      <div class="ceo-id"><div class="ceo-nm">김춘호</div><div class="ceo-tt">대표이사 · NANO DESIGN</div></div>
+    </div>
+    <div class="ceo-msg">건의사항 및 기타 문의는 대표이사에게 연락 바랍니다.</div>
   </div>`;
 }
 
