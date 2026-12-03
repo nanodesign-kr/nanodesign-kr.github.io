@@ -175,6 +175,14 @@ h2.sec{font-size:16px;font-weight:800;margin:24px 0 10px}
 .chip{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-weight:700;font-size:12px}
 .tlock{font-style:normal;font-size:10px;position:absolute;margin:-4px 0 0 -6px}
 .tabs .ic{position:relative}
+.diff{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:12px}
+.drow{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px;padding:9px 12px;border-top:1px solid var(--line);font-size:13.5px;align-items:baseline}
+.drow:first-child{border-top:0}
+.dl{color:var(--sub);font-weight:700;white-space:nowrap}
+.dv s{color:var(--sub);text-decoration-color:var(--red)}
+.dv b{color:var(--ink);background:#fff59d66;border-radius:4px;padding:0 3px}
+.darr{margin:0 6px;color:var(--sub)}
+.dsame summary{cursor:pointer;font-size:13px;color:var(--sub);margin:4px 0 8px}
 .ceo-strip{display:flex;align-items:center;gap:10px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin:10px 0 14px;text-align:left;cursor:pointer;color:var(--ink)}
 .ceo-strip img{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none}
 .ceo-strip span:nth-child(2){flex:1;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -191,6 +199,9 @@ h2.sec{font-size:16px;font-weight:800;margin:24px 0 10px}
 .postit{position:relative;background:#fff59d;color:#4a3b00;padding:18px 16px 14px;margin:10px 4px 18px;border-radius:2px 2px 16px 2px;box-shadow:0 8px 16px -6px rgba(0,0,0,.25);transform:rotate(-1.2deg);font-size:13.5px;line-height:1.65;font-weight:600}
 .postit::before{content:"";position:absolute;top:-10px;left:50%;width:76px;height:20px;margin-left:-38px;background:rgba(255,255,255,.6);border:1px solid rgba(0,0,0,.07);transform:rotate(2deg)}
 .postit b{display:block;font-size:15px;margin-bottom:4px;color:#3a2e00}
+.postit.sm{font-size:12.5px;padding:14px 12px 10px;margin:14px 2px 4px;transform:rotate(-.8deg);line-height:1.6}
+.postit.sm::before{width:56px;height:16px;margin-left:-28px;top:-8px}
+.postit.sm b{font-size:13.5px}
 .postit u{text-decoration-color:#e11d48;text-decoration-thickness:2px;text-underline-offset:3px}
 .zchips{margin:-4px 0 12px;gap:6px}
 .zchips .chip{padding:4px 10px;font-size:11.5px}
@@ -410,7 +421,7 @@ const P_ST={
 };
 /* 구글 시트 서버 주소 (Apps Script 웹 앱 URL) */
 const SEAT_MAX=20;
-const APP_VER="2026.12.03-1";
+const APP_VER="2026.12.04-1";
 const API_URL="https://script.google.com/macros/s/AKfycbxokzOXuXIKK8JgQ-DIxe3tTZ_B5UC8_ba744RRRR54Sl6YNhk2eaxZl8J_byK4wQZ3wA/exec";
 const S={
   view:"home", api:"", pw:"", adminPw:"", adminOk:false, busy:false,
@@ -672,7 +683,7 @@ function vHome(){
   </div>`;
   o+=`<h2 class="sec">🔔 확인이 필요해요</h2>`;
   const al=[];
-  (S.subs||[]).forEach(x=>{ const ex=S.people.find(p=>(p.name||"").trim()===x.name); al.push(`<button class="item" onclick="App.subView('${h(x.id)}')"><span style="font-size:22px">📥</span><div class="main"><div class="nm">${h(x.name)} <span class="badge b-blue">받은 정보</span>${ex?"":' <span class="badge b-orange">새 인원</span>'}</div><div class="meta">${h(x.created||"")} · 눌러서 확인하고 반영해 주세요</div></div><span class="arrow">›</span></button>`); });
+  (S.subs||[]).forEach(x=>{ const ex=S.people.find(p=>(p.name||"").trim()===x.name); al.push(`<button class="item" onclick="App.subView('${h(x.id)}')"><span style="font-size:22px">📥</span><div class="main"><div class="nm">${h(x.name)} <span class="badge b-blue">받은 정보</span>${ex?"":' <span class="badge b-orange">새 인원</span>'}</div><div class="meta">${h(x.created||"")} · ${ex?(()=>{ const c=subDiff(x).filter(r=>r.changed); return c.length?`바뀐 것: ${c.slice(0,3).map(r=>r.l).join(", ")}${c.length>3?` 외 ${c.length-3}개`:""}`:"바뀐 내용 없음"; })():"새 인원"}</div></div><span class="arrow">›</span></button>`); });
   ending.forEach(p=>{ const n=dday(cEnd(p)); al.push(`<button class="item" data-lp="person:${h(p.id)}" onclick="App.personDetail('${h(p.id)}')"><span style="font-size:22px">⏰</span><div class="main"><div class="nm">${h(p.name)} <span class="badge ${n<0?"b-red":"b-orange"}">${ddayText(n)}</span></div><div class="meta">${fmtDate(cEnd(p))}에 계약이 ${dday(cEnd(p))<0?"끝났어요":"끝나요"}</div></div><span class="arrow">›</span></button>`); });
   const minN=p=>Math.min(...pExpWarn(p).map(x=>x.n));
   S.people.filter(p=>pExpWarn(p).length).sort((a,b)=>minN(a)-minN(b)).forEach(p=>{ const mine=S.myPid&&p.id===S.myPid; al.push(`<button class="item" data-lp="person:${h(p.id)}" onclick="App.personDetail('${h(p.id)}')"><span style="font-size:22px">🔑</span><div class="main"><div class="nm">${mine?"⭐ ":""}${h(p.name)} ${expBadges(p)}</div><div class="meta">계정 만료 전에 연장해 주세요</div></div><span class="arrow">›</span></button>`); });
@@ -690,6 +701,7 @@ function vHome(){
   return o;
 }
 
+const POSTIT_SM=`<div class="postit sm"><b>📌 꼭 해 주세요</b>PC 로그온 / OneCloud / VWP / Knox / SSO 비밀번호를 <u>본인 책상에 붙여 주세요.</u><br>과제 미진행 기간에 계정 연장을 위해 필요합니다.</div>`;
 /* ---------- 관리자 전용 잠금 ---------- */
 const ASK_ADMIN="정보가 궁금한 분은 관리자에게 문의해 주세요.";
 function vLocked(){
@@ -736,6 +748,17 @@ function vHomeMember(){
 }
 /* 받은 정보 (관리자) */
 const SUB_F=[["contact","핸드폰"],["project","과제"],["model","모델명"],["mfgNo","제조번호"],["serial","시리얼넘버"],["mac","MAC 주소"],["ip","IP 주소"],["ssoExp","SSO 만료"],["vwpExp","VWP(O/C) 만료"],["edmExp","EDM 만료"],["note","메모"]];
+/* 받은 정보 ↔ 지금 정보 비교 (적힌 칸만) */
+function subDiff(x){
+  const p=S.people.find(q=>(q.name||"").trim()===x.name)||null, pc=p?S.pcs.find(c=>c.personId===p.id)||{}:{}, seat=p?S.seats.find(s=>s.personId===p.id):null;
+  const cur={contact:p&&p.contact, project:p&&p.project, model:pc.model, mfgNo:pc.mfgNo, serial:pc.serial, mac:pc.mac, ip:pc.ip, note:""};
+  EXP_KEYS.forEach(([k])=>cur[k]=p?expVal(p,k):"");
+  const out=[];
+  SUB_F.forEach(([k,l])=>{ if(!x[k]) return; const nw=k.endsWith("Exp")?fmtDate(x[k]):x[k], old=k.endsWith("Exp")?(cur[k]?fmtDate(cur[k]):""):(cur[k]||"");
+    out.push({l, nw, old, changed:k==="note"||String(old).trim()!==String(nw).trim()}); });
+  const ns=subSeat(x); if(ns){ const os=seat?seatLabel(seat):""; out.push({l:"좌석",nw:ns,old:os,changed:os.replace(/\s/g,"")!==ns.replace(/\s/g,"")}); }
+  return out;
+}
 function subSeat(x){ return x.floor&&x.zone&&x.row&&x.num?`${x.floor}층 ${x.zone}존 ${x.row}${String(x.num).padStart(2,"0")}`:""; }
 
 /* ---------- 입주가이드 ---------- */
@@ -872,9 +895,9 @@ function vGuide(){
     if(s.desc) o+=`<div class="gdesc">${linkify(s.desc)}</div>`;
     let no=0;
     steps.forEach(st=>{
-      if(st.info){ o+=`<div class="step info" id="st-${h(st.id)}"><span class="infoic" aria-hidden="true">📌</span><div><div class="st">${h(st.title)}</div>${st.desc?`<div class="sd">${stepDesc(st)}</div>`:""}${st.who?`<div class="sw">🙋 담당·문의: ${linkify(st.who)}</div>`:""}</div></div>`; return; }
+      if(st.info){ o+=`<div class="step info" id="st-${h(st.id)}"><span class="infoic" aria-hidden="true">📌</span><div><div class="st">${h(st.title)}</div>${st.desc?`<div class="sd">${stepDesc(st)}</div>`:""}${st.who?`<div class="sw">🙋 담당·문의: ${linkify(st.who)}</div>`:""}${/즐겨찾기/.test(st.title||"")?POSTIT_SM:""}</div></div>`; return; }
       no++;
-      o+=`<div class="step" id="st-${h(st.id)}"><span class="snum">${"①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳"[no-1]||no}</span><div><div class="st">${h(st.title)}</div>${st.desc?`<div class="sd">${stepDesc(st)}</div>`:""}${st.who?`<div class="sw">🙋 담당·문의: ${linkify(st.who)}</div>`:""}</div></div>`;
+      o+=`<div class="step" id="st-${h(st.id)}"><span class="snum">${"①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳"[no-1]||no}</span><div><div class="st">${h(st.title)}</div>${st.desc?`<div class="sd">${stepDesc(st)}</div>`:""}${st.who?`<div class="sw">🙋 담당·문의: ${linkify(st.who)}</div>`:""}${/즐겨찾기/.test(st.title||"")?POSTIT_SM:""}</div></div>`;
     });
     if(S.guideEdit) o+=`<div class="row" style="margin-top:12px"><button class="btn sm soft" onclick="App.editSection(${i})">✏️ 이 묶음 고치기</button><button class="btn sm ghost" onclick="App.moveSection(${i},-1)" ${i===0?"disabled":""}>▲ 위로</button><button class="btn sm ghost" onclick="App.moveSection(${i},1)" ${i===secs.length-1?"disabled":""}>▼ 아래로</button><span class="sp"></span><button class="btn sm danger" onclick="App.delSection(${i})">삭제</button></div>`;
     o+=`</div></details>`;
@@ -1386,8 +1409,11 @@ const App={
   subView(id){
     const x=(S.subs||[]).find(s=>s.id===id); if(!x) return;
     const ex=S.people.find(p=>(p.name||"").trim()===x.name);
-    openModal(`<h3>📥 ${h(x.name)}님이 보낸 정보</h3><p class="hint">${h(x.created||"")} · ${ex?"이미 있는 인원이에요. 적힌 칸만 바뀌어요.":"<b>새 인원</b>으로 추가돼요."}</p>
-      <dl class="kv">${SUB_F.filter(([k])=>x[k]).map(([k,l])=>`<dt>${l}</dt><dd>${h(k.endsWith("Exp")?fmtDate(x[k]):x[k])}</dd>`).join("")}${subSeat(x)?`<dt>좌석</dt><dd>${h(subSeat(x))}</dd>`:""}</dl>
+    const rows=subDiff(x), ch=rows.filter(r=>r.changed), same=ex?rows.filter(r=>!r.changed):rows;
+    const show=v=>v?h(v):'<span class="muted">비어 있음</span>';
+    openModal(`<h3>📥 ${h(x.name)}님이 보낸 정보</h3><p class="hint">${h(x.created||"")} · ${ex?(ch.length?`<b>${ch.length}개 항목</b>이 바뀌어요.`:"지금 정보와 똑같아요. 바뀌는 게 없어요."):"<b>새 인원</b>으로 추가돼요."}</p>
+      ${ex&&ch.length?`<div class="diff">${ch.map(r=>`<div class="drow"><div class="dl">${r.l}</div><div class="dv"><s>${show(r.old)}</s><span class="darr">→</span><b>${show(r.nw)}</b></div></div>`).join("")}</div>`:""}
+      ${same.length?`<details class="dsame" ${ex?"":"open"}><summary>${ex?"그대로인 항목":"보낸 내용"} ${same.length}개</summary><dl class="kv">${same.map(r=>`<dt>${r.l}</dt><dd>${show(r.nw)}</dd>`).join("")}</dl></details>`:""}
       <div class="actions"><button class="btn ghost" onclick="App._subDel('${h(id)}')">🗑 삭제</button><button class="btn" onclick="App._subApply('${h(id)}')">✅ 반영하기</button></div>`);
   },
   async _subDel(id){ const ok=await write(async db=>{ await db.doc("submissions/"+id).delete(); }); if(ok){ closeModal(); render(); toast("삭제했어요"); } },
