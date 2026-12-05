@@ -422,7 +422,7 @@ const P_ST={
 };
 /* 구글 시트 서버 주소 (Apps Script 웹 앱 URL) */
 const SEAT_MAX=20;
-const APP_VER="2026.12.05-2";
+const APP_VER="2026.12.05-3";
 const API_URL="https://script.google.com/macros/s/AKfycbxokzOXuXIKK8JgQ-DIxe3tTZ_B5UC8_ba744RRRR54Sl6YNhk2eaxZl8J_byK4wQZ3wA/exec";
 const S={
   view:"home", api:"", pw:"", adminPw:"", adminOk:false, busy:false,
@@ -669,7 +669,7 @@ function vHome(){
   const pcUse=S.pcs.filter(p=>p.status==="사용중").length;
   const pcFree=S.pcs.filter(p=>p.status==="대기").length;
   const seatUsed=S.seats.filter(s=>s.personId).length;
-  const ending=S.people.filter(p=>p.status==="테라타워 근무"&&cEnd(p)&&dday(cEnd(p))<=30).sort((a,b)=>cEnd(a).localeCompare(cEnd(b)));
+  const ending=S.people.filter(p=>p.status==="테라타워 근무"&&cEnd(p)&&dday(cEnd(p))>=0&&dday(cEnd(p))<=30)  /* 계약이 끝난 사람은 알림에서 빼요 */.sort((a,b)=>cEnd(a).localeCompare(cEnd(b)));
   const leftover=S.people.filter(p=>p.status!=="테라타워 근무"&&(S.pcs.some(x=>x.personId===p.id&&x.status==="사용중")||S.seats.some(s=>s.personId===p.id)));
   const me=S.myPid&&person(S.myPid);
   let o="";
