@@ -422,7 +422,7 @@ const P_ST={
 };
 /* 구글 시트 서버 주소 (Apps Script 웹 앱 URL) */
 const SEAT_MAX=20;
-const APP_VER="2026.12.05-1";
+const APP_VER="2026.12.05-2";
 const API_URL="https://script.google.com/macros/s/AKfycbxokzOXuXIKK8JgQ-DIxe3tTZ_B5UC8_ba744RRRR54Sl6YNhk2eaxZl8J_byK4wQZ3wA/exec";
 const S={
   view:"home", api:"", pw:"", adminPw:"", adminOk:false, busy:false,
@@ -572,6 +572,8 @@ async function write(fn,okMsg,quiet){
 }
 function start(){
   S.api=API_URL||ls.get(LS_API); S.pw=ls.get(LS_PW); S.adminPw=ls.get(LS_ADMIN);
+  S.adminOk=!!S.adminPw;   /* 새로고침해도 관리자 모드 유지 (서버가 아니라고 하면 그때 꺼져요) */
+  if(S.adminOk) render();
   applyTheme(ls.get(LS_THEME)||"light");
   S.projSort=ls.get("nd_projsort")||"asc";
   const v=ls.get(LS_KEY); if(v) S.myPid=v;
@@ -742,7 +744,7 @@ function vHomeMember(){
   o+=`<div class="alert"><span class="ic">🔒</span><div><b>PC · 좌석 · 과제 · 인원은 관리자만 볼 수 있어요</b>${ASK_ADMIN}</div></div>`;
   o+=`<h2 class="sec">⚡ 바로 가기</h2><div class="grid g2">
     <button class="btn soft big" onclick="location.hash='#guide'">📋 입주가이드</button>
-    <button class="btn soft big" onclick="needAdmin(null,'PC·좌석·과제·인원 보기')">🔒 관리자 로그인</button></div>`;
+    <button class="btn soft big" onclick="App.adminLogin()">🔒 관리자 로그인</button></div>`;
   o+=`<a class="homehelp" href="#manage" onclick="setTimeout(()=>{const e=document.getElementById('help');if(e)e.scrollIntoView({block:'start'});},200)">❓ 도움말 · 앱 사용 방법 · 문의</a>`;
   o+=`<p class="muted" style="text-align:center;font-size:12px;margin:12px 0 0">앱 버전 ${APP_VER}</p>`;
   return o;
@@ -1093,7 +1095,7 @@ function vManage(){
   const me=S.myPid&&person(S.myPid);
   let o=`<h1 class="page">⚙️ 관리</h1><p class="lead">내 이름 설정, 관리자 지정, 엑셀 백업을 할 수 있어요.</p>`;
   o+=`<h2 class="sec">🙋 나는 누구인가요?</h2><div class="card"><div class="row"><div style="flex:1">${me?`지금 <b>${h(me.name)}</b>(으)로 설정되어 있어요.`:"아직 이름을 고르지 않았어요."}</div><button class="btn sm" onclick="App.pickMe()">${me?"바꾸기":"내 이름 고르기"}</button></div></div>`;
-  o+=`<h2 class="sec">👑 관리자 모드</h2><div class="card"><p class="muted" style="margin-top:0">팀 비밀번호만으로 누구나 <b>사람·과제·PC·좌석 정보를 넣고 고칠 수 있어요.</b> 관리자 모드는 실수를 막기 위해 <b>삭제와 입주가이드 고치기</b>에만 필요해요. 관리자 비밀번호가 필요해요.</p>`;
+  o+=`<h2 class="sec">👑 관리자 모드</h2><div class="card"><p class="muted" style="margin-top:0">관리자 모드를 켜면 <b>PC · 좌석 · 과제 · 인원</b> 화면을 보고 고칠 수 있어요. 한 번 켜면 이 폰에서는 새로고침해도 유지되고, ‘끄기’를 누를 때까지 켜져 있어요.</p>`;
   o+=isAdmin()?`<div class="row"><span class="badge b-purple">👑 관리자 모드 켜짐</span><span class="sp"></span><button class="btn sm ghost" onclick="App.adminOff()">끄기</button></div>`
     :`<div class="row"><input id="adPw" type="password" class="search" style="flex:1;min-width:160px" placeholder="관리자 비밀번호" onkeydown="if(event.key==='Enter')App.adminOn()"><button class="btn" onclick="App.adminOn()">켜기</button></div>`;
   o+=`</div>`;
@@ -1354,6 +1356,7 @@ const App={
     const f=App._afterAdmin; App._afterAdmin=null; if(f) setTimeout(f,150);
   },
 
+  adminLogin(){ needAdmin(null,"PC·좌석·과제·인원 보기"); },
   ceo(){ openModal(ceoCard()+`<div class="actions" style="margin-top:14px"><button class="btn ghost" onclick="App.close()">닫기</button></div>`); },
   meLogin(){
     openModal(`<h3>👤 내 정보 보기</h3><p class="hint">관리자에게 등록된 이름과 핸드폰 번호 뒷자리 4개를 넣어 주세요. 한 번 넣으면 이 폰에서는 다시 묻지 않아요.</p>
@@ -1760,7 +1763,7 @@ const App={
 /* 관리자만 할 수 있는 일: 그 자리에서 관리자 비밀번호를 넣으면 바로 이어서 해요 */
 function needAdmin(after,what){
   App._afterAdmin=after||null;
-  openModal(`<h3>🔒 관리자 비밀번호가 필요해요</h3><p class="hint">${h(what||"삭제")}는 실수를 막기 위해 관리자만 할 수 있어요. 관리자 비밀번호를 넣어 주세요.</p>
+  openModal(`<h3>🔒 관리자 비밀번호가 필요해요</h3><p class="hint">${h(what||"삭제")}는 관리자만 할 수 있어요. 관리자 비밀번호를 넣어 주세요.</p>
     <div class="f"><input id="naPw" type="password" placeholder="관리자 비밀번호" onkeydown="if(event.key==='Enter')App._naGo()"></div>
     <div class="actions"><button class="btn ghost" onclick="App.close()">취소</button><button class="btn" onclick="App._naGo()">확인</button></div>`);
   setTimeout(()=>{ const e=$("naPw"); if(e) e.focus(); },50);
