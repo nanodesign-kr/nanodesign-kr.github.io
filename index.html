@@ -183,6 +183,13 @@ h2.sec{font-size:16px;font-weight:800;margin:24px 0 10px}
 .dv b{color:var(--ink);background:#fff59d66;border-radius:4px;padding:0 3px}
 .darr{margin:0 6px;color:var(--sub)}
 .dsame summary{cursor:pointer;font-size:13px;color:var(--sub);margin:4px 0 8px}
+.egrp{display:block}
+.egrp>summary{list-style:none}
+.egrp>summary::-webkit-details-marker{display:none}
+.egrp[open]>summary .arrow{transform:rotate(90deg)}
+.egrp-in{padding:2px 0 6px 18px;border-left:3px solid var(--line);margin:0 0 6px 18px}
+.ceo-call{margin-left:auto;width:48px;height:48px;border-radius:50%;flex:none;display:grid;place-items:center;background:#16a34a;color:#fff;box-shadow:0 4px 10px -4px rgba(0,0,0,.35)}
+.ceo-call:active{transform:scale(.94)}
 .ceo-strip{display:flex;align-items:center;gap:10px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin:10px 0 14px;text-align:left;cursor:pointer;color:var(--ink)}
 .ceo-strip img{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none}
 .ceo-strip span:nth-child(2){flex:1;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -355,7 +362,6 @@ mark{background:#fde68a;color:#1b2333;border-radius:3px;padding:0 1px}
 .help p{margin:4px 0 0;font-size:12px}
 .contact-card{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-top:12px}
 .ceo-link{position:relative;flex:none;display:block;border-radius:50%}
-.ceo-call{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;border-radius:50%;background:var(--green);display:grid;place-items:center;font-size:13px;border:2px solid var(--card)}
 .ceo{width:84px;height:84px;border-radius:50%;object-fit:cover;flex:none;display:block;filter:saturate(.85) contrast(1.05);box-shadow:0 0 0 3px var(--card),0 0 0 4px var(--line)}
 .ceo-card{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--ink);border-radius:14px;padding:16px 18px 18px;margin-top:16px}
 .ceo-k{font-size:11px;letter-spacing:.18em;font-weight:800;color:var(--sub);margin-bottom:12px}
@@ -384,7 +390,7 @@ h1.page{font-size:22px}
 <body>
 <header class="top"><div class="in">
   <div id="themeBox"></div>
-  <a href="#home" class="brand" aria-label="대표이사 연락처 보기" onclick="event.preventDefault();App.ceo()"><img src="logo-nanodesign.png" alt="NANO DESIGN 나노디자인"></a>
+  <a href="#home" class="brand" aria-label="나노디자인 홈"><img src="logo-nanodesign.png" alt="NANO DESIGN 나노디자인"></a>
   <div class="who" id="who"></div>
 </div><div id="robar"></div></header>
 
@@ -422,7 +428,7 @@ const P_ST={
 };
 /* 구글 시트 서버 주소 (Apps Script 웹 앱 URL) */
 const SEAT_MAX=20;
-const APP_VER="2026.12.05-3";
+const APP_VER="2026.12.08-1";
 const API_URL="https://script.google.com/macros/s/AKfycbxokzOXuXIKK8JgQ-DIxe3tTZ_B5UC8_ba744RRRR54Sl6YNhk2eaxZl8J_byK4wQZ3wA/exec";
 const S={
   view:"home", api:"", pw:"", adminPw:"", adminOk:false, busy:false,
@@ -513,6 +519,7 @@ async function api(body){
 function applyData(d,admin){
   const arr=o=>Object.keys(o||{}).map(id=>Object.assign({},o[id],{id}));
   if(!isAdmin()&&!S.meTried){ S.meTried=true; meFetch(); }
+  S.mons=arr(d.monitors);
   S.pcs=arr(d.pcs); S.people=arr(d.people); S.seats=arr(d.seats); S.projects=arr(d.projects); S.subs=arr(d.submissions).sort((a,b)=>String(b.created||"").localeCompare(String(a.created||"")));
   const keepMine=S.progDirty&&S.myPid?S.progress[S.myPid]:null;
   S.progress={}; Object.keys(d.progress||{}).forEach(id=>S.progress[id]=(d.progress[id].done)||{});
@@ -669,7 +676,7 @@ function vHome(){
   const pcUse=S.pcs.filter(p=>p.status==="사용중").length;
   const pcFree=S.pcs.filter(p=>p.status==="대기").length;
   const seatUsed=S.seats.filter(s=>s.personId).length;
-  const ending=S.people.filter(p=>p.status==="테라타워 근무"&&cEnd(p)&&dday(cEnd(p))>=0&&dday(cEnd(p))<=30)  /* 계약이 끝난 사람은 알림에서 빼요 */.sort((a,b)=>cEnd(a).localeCompare(cEnd(b)));
+  const ending=S.people.filter(p=>p.status==="테라타워 근무"&&cEnd(p)&&dday(cEnd(p))>=0&&dday(cEnd(p))<=14)  /* 종료 2주 전부터, 끝난 사람은 빼요 */.sort((a,b)=>cEnd(a).localeCompare(cEnd(b)));
   const leftover=S.people.filter(p=>p.status!=="테라타워 근무"&&(S.pcs.some(x=>x.personId===p.id&&x.status==="사용중")||S.seats.some(s=>s.personId===p.id)));
   const me=S.myPid&&person(S.myPid);
   let o="";
@@ -687,11 +694,16 @@ function vHome(){
   o+=`<h2 class="sec">🔔 확인이 필요해요</h2>`;
   const al=[];
   (S.subs||[]).forEach(x=>{ const ex=S.people.find(p=>(p.name||"").trim()===x.name); al.push(`<button class="item" onclick="App.subView('${h(x.id)}')"><span style="font-size:22px">📥</span><div class="main"><div class="nm">${h(x.name)} <span class="badge b-blue">받은 정보</span>${ex?"":' <span class="badge b-orange">새 인원</span>'}</div><div class="meta">${h(x.created||"")} · ${ex?(()=>{ const c=subDiff(x).filter(r=>r.changed); return c.length?`바뀐 것: ${c.slice(0,3).map(r=>r.l).join(", ")}${c.length>3?` 외 ${c.length-3}개`:""}`:"바뀐 내용 없음"; })():"새 인원"}</div></div><span class="arrow">›</span></button>`); });
-  ending.forEach(p=>{ const n=dday(cEnd(p)); al.push(`<button class="item" data-lp="person:${h(p.id)}" onclick="App.personDetail('${h(p.id)}')"><span style="font-size:22px">⏰</span><div class="main"><div class="nm">${h(p.name)} <span class="badge ${n<0?"b-red":"b-orange"}">${ddayText(n)}</span></div><div class="meta">${fmtDate(cEnd(p))}에 계약이 ${dday(cEnd(p))<0?"끝났어요":"끝나요"}</div></div><span class="arrow">›</span></button>`); });
+  /* 같은 과제 사람들은 하나로 묶고, 누르면 펼쳐져요 */
+  const endItem=p=>{ const n=dday(cEnd(p)); return `<button class="item" data-lp="person:${h(p.id)}" onclick="App.personDetail('${h(p.id)}')"><span style="font-size:22px">⏰</span><div class="main"><div class="nm">${h(p.name)} <span class="badge ${n<0?"b-red":"b-orange"}">${ddayText(n)}</span></div><div class="meta">${fmtDate(cEnd(p))}에 계약이 ${dday(cEnd(p))<0?"끝났어요":"끝나요"}</div></div><span class="arrow">›</span></button>`; };
+  const egrp={}; ending.forEach(p=>{ const k=(p.project||"").trim()||("_"+p.id); (egrp[k]=egrp[k]||[]).push(p); });
+  Object.keys(egrp).forEach(k=>{ const g=egrp[k]; if(g.length===1){ al.push(endItem(g[0])); return; }
+    const ends=g.map(cEnd).sort(), n=dday(ends[0]), same=ends[0]===ends[ends.length-1];
+    al.push(`<details class="egrp"><summary class="item"><span style="font-size:22px">⏰</span><div class="main"><div class="nm">📁 ${h(k)} <span class="badge b-gray">${g.length}명</span> <span class="badge ${n<0?"b-red":"b-orange"}">${ddayText(n)}</span></div><div class="meta">${same?`${fmtDate(ends[0])}에 과제 계약이 끝나요`:`${fmtDate(ends[0])}부터 차례로 계약이 끝나요`} · 눌러서 인원 보기</div></div><span class="arrow">›</span></summary><div class="egrp-in">${g.map(endItem).join("")}</div></details>`); });
   const minN=p=>Math.min(...pExpWarn(p).map(x=>x.n));
   S.people.filter(p=>pExpWarn(p).length).sort((a,b)=>minN(a)-minN(b)).forEach(p=>{ const mine=S.myPid&&p.id===S.myPid; al.push(`<button class="item" data-lp="person:${h(p.id)}" onclick="App.personDetail('${h(p.id)}')"><span style="font-size:22px">🔑</span><div class="main"><div class="nm">${mine?"⭐ ":""}${h(p.name)} ${expBadges(p)}</div><div class="meta">계정 만료 전에 연장해 주세요</div></div><span class="arrow">›</span></button>`); });
   leftover.forEach(p=>{ al.push(`<button class="item" data-lp="person:${h(p.id)}" onclick="App.personDetail('${h(p.id)}')"><span style="font-size:22px">🧹</span><div class="main"><div class="nm">${h(p.name)} <span class="badge ${P_ST[p.status]?P_ST[p.status].c:"b-gray"}">${h(p.status||"-")}</span></div><div class="meta">테라타워에 없는데 PC나 좌석이 아직 이 사람으로 되어 있어요</div></div><span class="arrow">›</span></button>`); });
-  o+=al.length?`<div class="list">${al.join("")}</div>`:`<div class="alert ok"><span class="ic">✅</span><div><b>지금은 확인할 일이 없어요.</b>계약 종료 30일 전, 계정 만료 15일 전부터 여기에 알려 드려요.</div></div>`;
+  o+=al.length?`<div class="list">${al.join("")}</div>`:`<div class="alert ok"><span class="ic">✅</span><div><b>지금은 확인할 일이 없어요.</b>계약 종료 2주 전, 계정 만료 15일 전부터 여기에 알려 드려요.</div></div>`;
   o+=`<h2 class="sec">⚡ 자주 하는 일</h2><div class="grid g2">
     <button class="btn soft big" onclick="location.hash='#guide'">📋 처음 왔어요</button>
     <button class="btn soft big" onclick="location.hash='#pcs'">🔁 PC 사용자 바꾸기</button>
@@ -772,8 +784,9 @@ function ceoCard(){
   return `<div class="ceo-card">
     <div class="ceo-k">CONTACT</div>
     <div class="ceo-row">
-      <a href="tel:${CEO_TEL}" class="ceo-link" aria-label="김춘호 대표이사님께 전화하기"><img src="ceo.png" alt="김춘호 대표이사" class="ceo"></a>
+      <img src="ceo.png" alt="김춘호 대표이사" class="ceo">
       <div class="ceo-id"><div class="ceo-nm">김춘호</div><div class="ceo-tt">대표이사 · NANO DESIGN</div></div>
+      <a href="tel:${CEO_TEL}" class="ceo-call" aria-label="김춘호 대표이사님께 전화하기" title="전화하기"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg></a>
     </div>
     <div class="ceo-msg">건의사항 및 기타 문의는 대표이사님께 연락 바랍니다.</div>
   </div>`;
@@ -937,6 +950,8 @@ function vPcs(bodyOnly){
   if(q) list=list.filter(p=>qHas([p.name,p.model,p.mfgNo,p.serial,p.mac,p.ip,pname(p.personId),pcLinked(p).proj,pcLinked(p).seat?seatLabel(pcLinked(p).seat):"",p.note].join(" ")+" "+pname(p.personId),q));
   let o=`<h1 class="page">💻 PC 현황</h1><p class="lead">PC를 누르면 <b>사용자 바꾸기</b>, 바뀐 기록, <b>📷 사진 추가</b>를 할 수 있어요. 길게 누르면 고치기·삭제가 나와요.</p>`;
   o+=`<div class="postit"><b>📌 꼭 해 주세요</b>PC 로그온 / OneCloud / VWP / Knox / SSO 비밀번호를 <u>본인 책상에 붙여 주세요.</u><br>과제 미진행 기간에 계정 연장을 위해 필요합니다.</div>`;
+  o+=`<div class="chips seg" style="margin-bottom:10px"><button class="chip ${S.pcKind!=="mon"?"on":""}" onclick="App.pcKind('pc')">💻 PC ${S.pcs.length}</button><button class="chip ${S.pcKind==="mon"?"on":""}" onclick="App.pcKind('mon')">🖥️ 모니터 ${(S.mons||[]).length}</button></div>`;
+  if(S.pcKind==="mon") return bodyOnly?vMons():o+`<div id="sbody">${vMons()}</div>`;
   o+=`<div class="row" style="margin-bottom:12px"><span class="sp"></span><button class="btn" onclick="App.editPc()">＋ PC 등록</button></div>`;
   const head=o; o="";
   o+=`<div class="chips">${["전체",...Object.keys(PC_ST)].map(k=>`<button class="chip ${S.pcFilter===k?"on":""}" onclick="App.pcFilter('${k}')">${k==="대기"?"대기(남는 PC)":k} ${counts[k]}</button>`).join("")}</div>`;
@@ -944,6 +959,20 @@ function vPcs(bodyOnly){
   else if(!list.length) o+=`<div class="empty">찾는 PC가 없어요.</div>`;
   else o+=`<div class="list" id="pclist">`+list.map(pcItem).join("")+`</div>`;
   return bodyOnly?o:head+`<div id="sbody">${o}</div>`;
+}
+/* ---------- 모니터 (관리자만) ---------- */
+const MON_ST={"사용중":{c:"b-blue"},"대기":{c:"b-green"},"수리·반출":{c:"b-gray"}};
+function vMons(){
+  const all=(S.mons||[]).slice().sort((a,b)=>natural(a.name||"",b.name||""));
+  const counts={전체:all.length}; Object.keys(MON_ST).forEach(k=>counts[k]=all.filter(m=>m.status===k).length);
+  if(S.monFilter!=="전체"&&!MON_ST[S.monFilter]) S.monFilter="전체";
+  const list=S.monFilter==="전체"?all:all.filter(m=>m.status===S.monFilter);
+  let o=`<div class="row" style="margin-bottom:12px"><span class="muted" style="font-size:13px">모니터를 누르면 고칠 수 있어요.</span><span class="sp"></span><button class="btn" onclick="App.editMon()">＋ 모니터 등록</button></div>`;
+  o+=`<div class="chips">${["전체",...Object.keys(MON_ST)].map(k=>`<button class="chip ${S.monFilter===k?"on":""}" onclick="App.monFilter('${k}')">${k} ${counts[k]}</button>`).join("")}</div>`;
+  if(!all.length) return o+`<div class="empty"><div class="ic">🖥️</div><b>등록된 모니터가 없어요.</b><br>‘＋ 모니터 등록’을 눌러 넣어 주세요.</div>`;
+  if(!list.length) return o+`<div class="empty">해당하는 모니터가 없어요.</div>`;
+  return o+`<div class="list" id="monlist">`+list.map(m=>{ const st=MON_ST[m.status]||{c:"b-gray"}, per=person(m.personId), pc=m.pcId&&S.pcs.find(x=>x.id===m.pcId);
+    return `<button class="item" onclick="App.editMon('${h(m.id)}')"><span style="font-size:24px">🖥️</span><div class="main"><div class="nm">${h(m.name||"(이름 없음)")} <span class="badge ${st.c}">${h(m.status||"-")}</span></div><div class="meta">👤 ${per?h(per.name):"사용자 없음"}${pc?` · 💻 ${h(pc.name)}`:""}${m.model?` · ${h(m.model)}`:""}${m.size?` · ${h(m.size)}`:""}</div></div><span class="arrow">›</span></button>`; }).join("")+`</div>`;
 }
 /* PC의 과제·자리는 사용자(사람) 정보에서 가져와요 */
 function pcLinked(p){ const per=person(p.personId); const seat=per&&S.seats.find(s=>s.personId===per.id); return {per, proj:(per&&per.project)||p.project||"", seat}; }
@@ -1146,7 +1175,31 @@ const App={
   },
   go:goTo,
   opt(btn){ const g=btn.parentElement; g.querySelectorAll(".opt").forEach(b=>b.classList.remove("on")); btn.classList.add("on"); $(g.dataset.opt).value=btn.dataset.v; },
-  pcFilter(k){ S.pcFilter=k; if(S.view==="pcs") render(); },
+  pcFilter(k){ S.pcFilter=k; S.pcKind="pc"; if(S.view==="pcs") render(); },
+  pcKind(k){ S.pcKind=k; render(); },
+  monFilter(k){ S.monFilter=k; render(); },
+  editMon(id){
+    if(!isAdmin()){ needAdmin(()=>App.editMon(id),"모니터 정보 고치기"); return; }
+    const m=id?(S.mons||[]).find(x=>x.id===id):{status:"대기"}; if(!m) return;
+    const pcOpts=`<option value="">연결 안 함</option>`+S.pcs.slice().sort((a,b)=>natural(a.name||"",b.name||"")).map(c=>`<option value="${h(c.id)}" ${m.pcId===c.id?"selected":""}>${h(c.name)}${c.personId?" · "+h(pname(c.personId)):""}</option>`).join("");
+    openModal(`<h3>${id?"✏️ 모니터 정보 고치기":"＋ 모니터 등록"}</h3>
+      <div class="f"><label>모니터 이름 · 관리번호</label><input id="mnName" value="${h(m.name||"")}" placeholder="예) MON-01"></div>
+      <div class="f"><label>상태</label>${optButtons("mnSt",Object.keys(MON_ST),m.status)}</div>
+      <div class="f"><label>사용자 <em>(선택)</em></label><select id="mnPid">${personOptions(m.personId)}</select></div>
+      <div class="f"><label>연결된 PC <em>(선택)</em></label><select id="mnPc">${pcOpts}</select></div>
+      <div class="g2"><div class="f"><label>모델명</label><input id="mnModel" value="${h(m.model||"")}" placeholder="예) LG 27UL"></div><div class="f"><label>크기</label><input id="mnSize" value="${h(m.size||"")}" placeholder="예) 27인치"></div></div>
+      <div class="g2"><div class="f"><label>시리얼넘버</label><input id="mnSerial" value="${h(m.serial||"")}"></div><div class="f"><label>반입일</label><input type="date" id="mnIn" value="${h(m.inDate||"")}"></div></div>
+      <div class="f"><label>메모 <em>(선택)</em></label><textarea id="mnNote">${h(m.note||"")}</textarea></div>
+      <div class="actions">${id?`<button class="btn danger" onclick="App.delMon('${h(id)}')">삭제</button>`:""}<button class="btn ghost" onclick="App.close()">취소</button><button class="btn" onclick="App._saveMon('${id?h(id):""}')">저장</button></div>`);
+  },
+  async _saveMon(id){
+    const name=val("mnName"); if(!name){ toast("모니터 이름을 써 주세요"); return; }
+    const old=id?(S.mons||[]).find(x=>x.id===id):null;
+    const body=Object.assign({},old?stripId(old):{},{name,status:val("mnSt")||"대기",personId:val("mnPid")||null,pcId:val("mnPc")||"",model:val("mnModel"),size:val("mnSize"),serial:val("mnSerial"),inDate:val("mnIn"),note:val("mnNote"),updated:today()});
+    if(await write(db=>db.doc("monitors/"+(id||uidGen())).set(body),id?"고쳤어요":"모니터를 등록했어요")) closeModal();
+  },
+  delMon(id){ const m=(S.mons||[]).find(x=>x.id===id); if(!m) return; openModal(`<h3>정말 지울까요?</h3><p class="hint">‘${h(m.name)}’ 모니터 정보를 지워요. 되돌릴 수 없어요.</p><div class="actions"><button class="btn ghost" onclick="App.close()">취소</button><button class="btn danger" onclick="App._delMon('${h(id)}')">지우기</button></div>`); },
+  async _delMon(id){ if(await write(db=>db.doc("monitors/"+id).delete(),"지웠어요")) closeModal(); },
   pcSearch(v){ S.pcQ=v; const b=$("sbody"); if(b) b.innerHTML=vPcs(true); },
   pFilter(k){ S.pFilter=k; render(); },
   pSearch(v){ S.pQ=v; const b=$("sbody"); if(b) b.innerHTML=vPeople(true); },
@@ -1728,7 +1781,7 @@ const App={
     catch(e){ S.adminPw=""; toast("연결하지 못했어요"); }
     render();
   },
-  adminOff(){ S.adminPw=""; S.adminOk=false; S.guideEdit=false; ls.set(LS_ADMIN,""); S.pcs=[]; S.people=[]; S.seats=[]; S.projects=[]; S.subs=[]; S.gq=""; S.lastSig=""; S.meTried=false; render(); toast("관리자 모드를 껐어요"); },
+  adminOff(){ S.adminPw=""; S.adminOk=false; S.guideEdit=false; ls.set(LS_ADMIN,""); S.pcs=[]; S.people=[]; S.seats=[]; S.projects=[]; S.subs=[]; S.mons=[]; S.gq=""; S.lastSig=""; S.meTried=false; render(); toast("관리자 모드를 껐어요"); },
 
   /* 백업 */
   async exportXlsx(){
